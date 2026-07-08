@@ -101,6 +101,7 @@
     </div>
     <div class="spacer"></div>
     <span class="pill wait" id="status"><span class="dot"></span><span id="status-txt">Conectando…</span></span>
+    <button class="icon-btn" id="refresh" title="Reconectar y re-suscribir (captura el próximo uplink de cada equipo)">🔄</button>
     <button class="icon-btn" id="theme" title="Cambiar tema">◐</button>
   </header>
 
@@ -356,6 +357,20 @@ client.on("reconnect",()=> status("wait","Reconectando…"));
 client.on("close",    ()=> status("down","Sin conexión"));
 client.on("error",    ()=> status("down","Error"));
 client.on("message",  (t,msg)=> onMessage(t, msg));
+
+/* ---------- Botón: reconectar + re-suscribir + re-render ---------- */
+document.getElementById("refresh").onclick = function(){
+  status("wait","Actualizando…");
+  load(); renderCards(); renderCharts();          // re-lee lo guardado y redibuja
+  try{
+    if(client.connected){                          // ya conectado -> re-suscribe (re-arma el feed)
+      TOPICS.forEach(function(t){ client.subscribe(t); });
+      setTimeout(function(){ status("live","En vivo"); }, 400);
+    } else {
+      client.reconnect();                          // caído -> fuerza reconexión
+    }
+  }catch(e){ try{ client.reconnect(); }catch(_){} }
+};
 </script>
 </body>
 </html>
